@@ -17,12 +17,18 @@ import gradio as gr
 from src.llm import LMStudioAnalyzer, DefectAnalyzer
 from src.ocr import PaddleOCRProcessor
 from src.defect_detection import CrackDetector
+from src.dwg import DWGParser, DWGAnalyzer, StructuralIntegrityAnalyzer
 from src.utils.logger import logger
 
 
 # Global instances
 ocr_processor = None
 crack_detector = None
+defect_analyzer = None
+lmstudio_analyzer = None
+dwg_parser = None
+dwg_analyzer = None
+structural_analyzer = None
 defect_analyzer = None
 lmstudio_analyzer = None
 
@@ -351,6 +357,236 @@ def generate_inspection_report_gui(findings_text, use_sample_data):
         return f"❌ **Error:** {str(e)}"
 
 
+def run_dwg_analysis(file):
+    """Run DWG/DXF file analysis with structural integrity check"""
+    if file is None:
+        return "⚠️ Please upload a DWG or DXF file first"
+    
+    try:
+        global dwg_parser, dwg_analyzer, structural_analyzer
+        
+        # Initialize DWG processors if needed
+        if dwg_parser is None:
+            logger.info("Initializing DWG parser...")
+            dwg_parser = DWGParser()
+        
+        if dwg_analyzer is None:
+            logger.info("Initializing DWG analyzer...")
+            dwg_analyzer = DWGAnalyzer()
+        
+        if structural_analyzer is None:
+            logger.info("Initializing Structural Integrity Analyzer...")
+            structural_analyzer = StructuralIntegrityAnalyzer()
+        
+        # Save uploaded file temporarily
+        temp_path = Path('data/temp/uploaded_drawing.dxf')
+        temp_path.parent.mkdir(parents=True, exist_ok=True)
+        
+        # Copy uploaded file
+        import shutil
+        shutil.copy(file.name, temp_path)
+        
+        logger.info(f"Processing DWG/DXF file: {Path(file.name).name}")
+        
+        # Get original filename
+        original_filename = Path(file.name).name
+        
+        # Parse the file
+        parsed_data = dwg_parser.parse_complete(str(temp_path))
+        
+        # Analyze structural elements
+        structural_analysis = dwg_analyzer.analyze_structural_elements(str(temp_path))
+        
+        # NEW: Analyze structural integrity and defects
+        logger.info("Analyzing structural integrity...")
+        integrity_analysis = structural_analyzer.analyze_structural_integrity(
+            parsed_data,
+            structural_analysis
+        )
+        
+        # Format results
+        result = f"""## 📐 DWG/DXF Analysis Results
+
+### File Information
+- **Filename**: {original_filename}
+- **DXF Version**: {parsed_data['metadata']['dxf_version']}
+- **Units**: {parsed_data['metadata'].get('units', 'Unknown')}
+- **Layers**: {parsed_data['metadata']['layer_count']}
+- **Total Entities**: {parsed_data['metadata']['modelspace_entity_count']}
+
+### Layer Information
+"""
+        
+        # Add layer details
+        for i, layer in enumerate(parsed_data['layers'][:10], 1):  # Show first 10 layers
+            result += f"\n{i}. **{layer['name']}** - Color: {layer['color']}, "
+            result += f"On: {'✅' if not layer.get('off', False) else '❌'}"
+        
+        if len(parsed_data['layers']) > 10:
+            result += f"\n\n*...and {len(parsed_data['layers']) - 10} more layers*"
+        
+        # Add geometry summary (handle the actual structure)
+        geometry = parsed_data['geometry']
+        result += f"""
+
+### Geometry Summary
+- **Lines**: {len(geometry.get('lines', []))}
+- **Polylines**: {len(geometry.get('polylines', []))}
+- **Text Entities**: {len(parsed_data['text'])}
+
+### Structural Elements
+"""
+        
+        # Add structural analysis
+        stats = structural_analysis['statistics']
+        result += f"""
+- **Walls**: {stats['wall_count']}
+- **Columns**: {stats['column_count']}
+- **Beams**: {stats['beam_count']}
+
+### Structural Layers Identified
+"""
+        
+        if structural_analysis['structural_layers']:
+            for layer in structural_analysis['structural_layers']:
+                result += f"- {layer}\n"
+        else:
+            result += "*No structural layers identified*\n"
+        
+        # Add structural integrity analysis
+        result += "\n---\n\n"
+        result += "## 🏗️ Structural Integrity Analysis\n\n"
+        
+        # Overall status with color coding
+        status = integrity_analysis['overall_status']
+        status_emoji = {
+            'CRITICAL': '🔴',
+            'HIGH RISK': '🟠',
+            'MODERATE': '🟡',
+            'ACCEPTABLE': '🟢'
+        }.get(status, '⚪')
+        
+        result += f"### Overall Status: {status_emoji} **{status}**\n\n"
+        
+        # Defect summary
+        defect_counts = integrity_analysis['defect_summary']
+        result += "### Defect Summary\n"
+        result += f"- 🔴 **Critical**: {defect_counts['critical']} defect(s)\n"
+        result += f"- 🟠 **High**: {defect_counts['high']} defect(s)\n"
+        result += f"- 🟡 **Medium**: {defect_counts['medium']} defect(s)\n"
+        result += f"- ⚪ **Low**: {defect_counts['low']} defect(s)\n\n"
+        
+        # Detailed defects
+        if integrity_analysis['defects']:
+            result += "### Detected Defects\n\n"
+            for i, defect in enumerate(integrity_analysis['defects'][:10], 1):  # Show first 10
+                severity_badge = {
+                    'critical': '🔴 CRITICAL',
+                    'high': '🟠 HIGH',
+                    'medium': '🟡 MEDIUM',
+                    'low': '⚪ LOW'
+                }.get(defect['severity'], '⚪ LOW')
+                
+                result += f"{i}. **{severity_badge}** - {defect['type']}\n"
+                result += f"   - {defect.get('message', defect.get('description', 'No description'))}\n"
+                if defect.get('location'):
+                    result += f"   - Location: {defect['location']}\n"
+                result += "\n"
+            
+            if len(integrity_analysis['defects']) > 10:
+                result += f"*...and {len(integrity_analysis['defects']) - 10} more defects*\n\n"
+        else:
+            result += "### ✅ No structural defects detected\n\n"
+        
+        # Warnings
+        if integrity_analysis['warnings']:
+            result += "### ⚠️ Warnings\n\n"
+            for i, warning in enumerate(integrity_analysis['warnings'][:5], 1):
+                result += f"{i}. {warning}\n"
+            if len(integrity_analysis['warnings']) > 5:
+                result += f"\n*...and {len(integrity_analysis['warnings']) - 5} more warnings*\n"
+            result += "\n"
+        
+        # Recommendations
+        if integrity_analysis['recommendations']:
+            result += "### 💡 Recommendations\n\n"
+            for i, rec in enumerate(integrity_analysis['recommendations'][:5], 1):
+                result += f"{i}. {rec}\n"
+            if len(integrity_analysis['recommendations']) > 5:
+                result += f"\n*...and {len(integrity_analysis['recommendations']) - 5} more recommendations*\n"
+            result += "\n"
+        
+        # Structural metrics
+        metrics = integrity_analysis.get('structural_metrics', {})
+        if metrics:
+            result += "### 📊 Structural Metrics\n\n"
+            if metrics.get('average_column_spacing'):
+                result += f"- **Average Column Spacing**: {metrics['average_column_spacing']:.2f}m\n"
+            if metrics.get('max_beam_span'):
+                result += f"- **Maximum Beam Span**: {metrics['max_beam_span']:.2f}m\n"
+            if metrics.get('wall_continuity_score'):
+                result += f"- **Wall Continuity Score**: {metrics['wall_continuity_score']:.1f}%\n"
+            if metrics.get('geometry_quality_score'):
+                result += f"- **Geometry Quality Score**: {metrics['geometry_quality_score']:.1f}%\n"
+            result += "\n"
+        
+        # Add dimensions info
+        if parsed_data.get('dimensions'):
+            result += f"""### Dimensions
+- **Total Dimensions**: {len(parsed_data['dimensions'])}
+
+"""
+        
+        # Add bounding box
+        bbox = parsed_data.get('bounding_box', {})
+        if bbox:
+            result += f"""### Drawing Extents
+- **Min**: ({bbox['min'][0]:.2f}, {bbox['min'][1]:.2f})
+- **Max**: ({bbox['max'][0]:.2f}, {bbox['max'][1]:.2f})
+- **Width**: {bbox['width']:.2f}
+- **Height**: {bbox['height']:.2f}
+
+"""
+        
+        # Save analysis to JSON (include integrity analysis)
+        output_file = Path('data/outputs/dwg_analysis.json')
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        
+        with open(output_file, 'w') as f:
+            json.dump({
+                'parsed_data': parsed_data,
+                'structural_analysis': structural_analysis,
+                'integrity_analysis': integrity_analysis
+            }, f, indent=2, default=str)
+        
+        result += f"""---
+✅ **Analysis complete!**
+
+Detailed data saved to: `{output_file}`
+"""
+        
+        logger.info("DWG analysis complete")
+        return result
+    
+    except Exception as e:
+        logger.error(f"DWG analysis error: {e}")
+        import traceback
+        return f"""❌ **Error processing DWG/DXF file**
+
+**Error**: {str(e)}
+
+**Details**:
+```
+{traceback.format_exc()}
+```
+
+**Tips**:
+- Ensure the file is a valid DXF or DWG format
+- Check if the file is corrupted
+- Try exporting as DXF R12 or DXF 2018 format
+"""
+
+
 def create_ui():
     """Create Gradio UI"""
     
@@ -394,7 +630,7 @@ def create_ui():
         # 🏗️ Building Defect Detection POC
         ### Construction Analysis System with AI
         
-        **Features:** OCR, Crack Detection, Defect Analysis, LM Studio Integration (FREE Local AI)
+        **Features:** OCR, DWG/DXF Analysis, Crack Detection, Defect Analysis, LM Studio Integration (FREE Local AI)
         """)
         
         with gr.Tabs():
@@ -449,7 +685,61 @@ def create_ui():
                     outputs=output_text_ocr
                 )
             
-            # Tab 3: Crack Detection
+            # Tab 3: DWG/DXF Analysis
+            with gr.Tab("📐 DWG/DXF Analysis"):
+                gr.Markdown("""
+                ### Analyze CAD Drawings
+                Upload DWG or DXF files to extract structural elements, layers, and geometry information.
+                
+                **Supported Formats:**
+                - DXF (all versions)
+                - DWG (requires conversion to DXF)
+                
+                **Extracted Information:**
+                - Layer structure and properties
+                - Structural elements (walls, columns, beams)
+                - Geometry entities (lines, circles, arcs, polylines)
+                - Text annotations and dimensions
+                - Drawing metadata and extents
+                """)
+                
+                with gr.Row():
+                    with gr.Column():
+                        input_dwg_file = gr.File(
+                            label="Upload DWG/DXF File",
+                            file_types=[".dxf", ".dwg"],
+                            type="filepath"
+                        )
+                        dwg_btn = gr.Button("📐 Analyze Drawing", variant="primary", size="lg")
+                    
+                    with gr.Column():
+                        output_dwg_analysis = gr.Markdown(label="Analysis Results")
+                
+                dwg_btn.click(
+                    fn=run_dwg_analysis,
+                    inputs=input_dwg_file,
+                    outputs=output_dwg_analysis
+                )
+                
+                gr.Markdown("""
+                ### 💡 Tips for Best Results
+                
+                **File Preparation:**
+                - Export as DXF format for maximum compatibility
+                - Use DXF R12 or DXF 2018 for best results
+                - Ensure layers are properly named (e.g., "WALLS", "COLUMNS", "STRUCT")
+                
+                **Structural Layer Naming:**
+                - Include keywords: wall, column, beam, slab, foundation, struct
+                - Example good names: "A-WALL", "S-COLUMN", "STRUCT-BEAM"
+                
+                **Common Issues:**
+                - DWG files may require conversion to DXF
+                - Very large files may take longer to process
+                - Corrupted files will show error messages
+                """)
+            
+            # Tab 4: Crack Detection
             with gr.Tab("🔨 Crack Detection"):
                 gr.Markdown("""
                 ### Detect Cracks in Concrete
@@ -471,7 +761,7 @@ def create_ui():
                     outputs=[output_image_crack, output_text_crack]
                 )
             
-            # Tab 4: Report Generation
+            # Tab 5: Report Generation
             with gr.Tab("📊 Inspection Report"):
                 gr.Markdown("""
                 ### Generate Professional Inspection Report
@@ -497,7 +787,7 @@ def create_ui():
                     outputs=output_report
                 )
             
-            # Tab 5: LM Studio Test
+            # Tab 6: LM Studio Test
             with gr.Tab("⚙️ Settings & Test"):
                 gr.Markdown("""
                 ### LM Studio Connection Test
@@ -522,13 +812,15 @@ def create_ui():
                 - Start local server
                 - Default: http://localhost:1234/v1
                 
-                **2. Upload Images:**
-                - Construction photos
-                - Blueprints/drawings
+                **2. Upload Files:**
+                - Construction photos (JPG, PNG)
+                - DWG/DXF CAD drawings
+                - Blueprints/documents
                 - Concrete/wall images
                 
                 **3. Features:**
                 - ✅ OCR text extraction
+                - ✅ DWG/DXF analysis (structural elements, layers)
                 - ✅ Crack detection
                 - ✅ AI defect analysis (with LM Studio)
                 - ✅ Professional report generation

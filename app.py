@@ -268,8 +268,8 @@ def generate_inspection_report():
 
 
 def parse_dwg():
-    """Parse DWG/DXF file"""
-    print("\n🏛️  DWG/DXF Parser")
+    """Parse DWG/DXF file with structural integrity analysis"""
+    print("\n🏛️  DWG/DXF Parser & Structural Analysis")
     print("-" * 50)
     
     file_path = input("\n📁 Enter DXF file path: ").strip()
@@ -279,7 +279,7 @@ def parse_dwg():
         return
     
     try:
-        from src.dwg import DWGParser
+        from src.dwg import DWGParser, DWGAnalyzer, StructuralIntegrityAnalyzer
         
         print("\n⏳ Parsing DXF file...")
         parser = DWGParser()
@@ -300,15 +300,98 @@ def parse_dwg():
             for i, text in enumerate(result['text'][:5], 1):
                 print(f"   {i}. {text['text']}")
         
+        # Analyze structural elements
+        print("\n⏳ Analyzing structural elements...")
+        analyzer = DWGAnalyzer()
+        structural_analysis = analyzer.analyze_structural_elements(file_path)
+        
+        stats = structural_analysis['statistics']
+        print(f"\n🏗️ Structural Elements:")
+        print(f"   Walls: {stats['wall_count']}")
+        print(f"   Columns: {stats['column_count']}")
+        print(f"   Beams: {stats['beam_count']}")
+        
+        # Analyze structural integrity
+        print("\n⏳ Analyzing structural integrity and defects...")
+        integrity_analyzer = StructuralIntegrityAnalyzer()
+        integrity_analysis = integrity_analyzer.analyze_structural_integrity(
+            result,
+            structural_analysis
+        )
+        
+        # Display integrity results
+        print("\n" + "="*50)
+        print("🏗️  STRUCTURAL INTEGRITY ANALYSIS")
+        print("="*50)
+        
+        status = integrity_analysis['overall_status']
+        status_emoji = {
+            'CRITICAL': '🔴',
+            'HIGH RISK': '🟠',
+            'MODERATE': '🟡',
+            'ACCEPTABLE': '🟢'
+        }.get(status, '⚪')
+        
+        print(f"\nOverall Status: {status_emoji} {status}")
+        
+        # Defect summary
+        defect_counts = integrity_analysis['defect_summary']
+        print(f"\n📊 Defect Summary:")
+        print(f"   🔴 Critical: {defect_counts['critical']}")
+        print(f"   🟠 High: {defect_counts['high']}")
+        print(f"   🟡 Medium: {defect_counts['medium']}")
+        print(f"   ⚪ Low: {defect_counts['low']}")
+        
+        # Show critical and high defects
+        critical_high = [d for d in integrity_analysis['defects'] 
+                        if d['severity'] in ['critical', 'high']]
+        
+        if critical_high:
+            print(f"\n⚠️  Critical & High Priority Defects:")
+            for i, defect in enumerate(critical_high[:10], 1):
+                severity_badge = "🔴" if defect['severity'] == 'critical' else "🟠"
+                print(f"\n   {i}. {severity_badge} {defect['type']}")
+                print(f"      {defect.get('message', defect.get('description', 'No description'))}")
+                if defect.get('location'):
+                    print(f"      Location: {defect['location']}")
+        
+        # Show recommendations
+        if integrity_analysis['recommendations']:
+            print(f"\n💡 Top Recommendations:")
+            for i, rec in enumerate(integrity_analysis['recommendations'][:3], 1):
+                print(f"   {i}. {rec}")
+        
+        # Structural metrics
+        metrics = integrity_analysis.get('structural_metrics', {})
+        if metrics:
+            print(f"\n📊 Structural Metrics:")
+            if metrics.get('average_column_spacing'):
+                print(f"   Average Column Spacing: {metrics['average_column_spacing']:.2f}m")
+            if metrics.get('max_beam_span'):
+                print(f"   Maximum Beam Span: {metrics['max_beam_span']:.2f}m")
+            if metrics.get('wall_continuity_score'):
+                print(f"   Wall Continuity: {metrics['wall_continuity_score']:.1f}%")
+            if metrics.get('geometry_quality_score'):
+                print(f"   Geometry Quality: {metrics['geometry_quality_score']:.1f}%")
+        
         # Save results
         import json
-        output_file = Path('data/outputs/dwg_parse_result.json')
+        output_file = Path('data/outputs/dwg_complete_analysis.json')
         output_file.parent.mkdir(parents=True, exist_ok=True)
-        output_file.write_text(json.dumps(result, indent=2, default=str))
-        print(f"\n💾 Full results saved to: {output_file}")
+        
+        full_result = {
+            'parsed_data': result,
+            'structural_analysis': structural_analysis,
+            'integrity_analysis': integrity_analysis
+        }
+        
+        output_file.write_text(json.dumps(full_result, indent=2, default=str))
+        print(f"\n💾 Full analysis saved to: {output_file}")
         
     except Exception as e:
         print(f"\n❌ Error: {e}")
+        import traceback
+        traceback.print_exc()
 
 
 def show_examples():
