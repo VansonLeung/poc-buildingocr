@@ -354,13 +354,38 @@ def generate_inspection_report_gui(findings_text, use_sample_data):
 def create_ui():
     """Create Gradio UI"""
     
-    # Custom CSS
+    # Custom CSS for full-width desktop layout
     css = """
     .gradio-container {
         font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        max-width: 100% !important;
+        padding: 20px !important;
     }
-    .contain { max-width: 1200px; margin: auto; }
+    
+    /* Full width on desktop (>768px) */
+    @media (min-width: 768px) {
+        .gradio-container {
+            max-width: 100% !important;
+        }
+        .contain {
+            max-width: 100% !important;
+        }
+    }
+    
+    /* Centered layout on mobile */
+    @media (max-width: 767px) {
+        .gradio-container {
+            max-width: 100%;
+        }
+    }
+    
     footer {visibility: hidden}
+    
+    /* Better image preview */
+    .image-container img {
+        max-height: 600px;
+        object-fit: contain;
+    }
     """
     
     with gr.Blocks(css=css, theme=gr.themes.Soft(), title="Building Defect Detection POC") as demo:
@@ -523,7 +548,7 @@ def create_ui():
         
         gr.Markdown("""
         ---
-        **Building Defect Detection POC** | Powered by PaddleOCR, OpenCV, YOLOv8, and LM Studio
+        **Building Defect Detection POC** | Powered by PaddleOCR, OpenCV, YOLO11, and LM Studio (Qwen2-VL 72B)
         """)
     
     return demo

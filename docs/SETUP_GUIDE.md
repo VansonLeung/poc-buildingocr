@@ -54,9 +54,8 @@ pip install paddlepaddle-gpu==2.5.2 -f https://www.paddlepaddle.org.cn/whl/linux
 ```python
 from ultralytics import YOLO
 
-# Download base model (will be used for training)
-model = YOLO("yolov8n.pt")
-```
+# Load pretrained YOLO11 model
+model = YOLO("yolo11n.pt")
 
 #### Download SAM Model (Optional)
 ```bash

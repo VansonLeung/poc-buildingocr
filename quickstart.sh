@@ -47,15 +47,15 @@ mkdir -p data/{raw,processed,uploads,outputs,training}
 mkdir -p models/{yolo,sam}
 mkdir -p logs
 
-# Download YOLOv8 base model
-echo -e "\n${YELLOW}Downloading YOLOv8 base model...${NC}"
+# Download YOLO11 base model
+echo -e "\n${YELLOW}Downloading YOLO11 base model...${NC}"
 python3 << EOF
 try:
     from ultralytics import YOLO
-    model = YOLO("yolov8n.pt")
-    print("✓ YOLOv8 model downloaded")
+    model = YOLO("yolo11n.pt")
+    print("✓ YOLO11 model downloaded")
 except Exception as e:
-    print(f"Note: YOLOv8 model will be downloaded on first use")
+    print(f"Note: YOLO11 model will be downloaded on first use")
 EOF
 
 echo -e "\n${GREEN}=========================================="

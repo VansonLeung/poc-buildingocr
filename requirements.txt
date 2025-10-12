@@ -14,10 +14,11 @@ pytesseract>=0.3.10  # Fallback option
 ezdxf>=1.1.0
 pyparsing>=3.0.0
 
-# Computer Vision & Defect Detection
+# Computer Vision & ML
 opencv-python>=4.8.0
 opencv-contrib-python>=4.8.0
-ultralytics>=8.0.0  # YOLOv8
+numpy>=1.24.0
+ultralytics>=8.3.0  # YOLO11 (latest ultralytics package includes YOLO11)
 torch>=2.0.0
 torchvision>=0.15.0
 segment-anything>=1.0  # Meta's SAM

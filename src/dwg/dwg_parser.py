@@ -3,7 +3,7 @@
 import ezdxf
 from ezdxf.document import Drawing
 from ezdxf.entities import DXFEntity
-from typing import Dict, List, Tuple, Optional, Any
+from typing import Dict, List, Tuple, Optional, Any, Union
 from pathlib import Path
 from ..utils.logger import logger
 

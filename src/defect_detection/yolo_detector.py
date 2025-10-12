@@ -11,15 +11,17 @@ from ..utils.image_utils import load_image, draw_bounding_boxes, save_image
 
 class YOLODefectDetector:
     """
-    YOLOv8-based detector for construction defects
-    
-    Detects:
-    - Cracks (concrete, wall, pavement)
-    - Spalling
-    - Corrosion
-    - Water damage
-    - Structural deformation
-    """
+Defect Detection using YOLO
+
+Implements defect detection using YOLO11 architecture for:
+- Crack detection
+- Spalling detection  
+- Corrosion detection
+- Water damage detection
+
+YOLO11 is the latest iteration with enhanced feature extraction,
+optimized efficiency, and greater accuracy with fewer parameters.
+"""
     
     def __init__(
         self,
@@ -45,8 +47,10 @@ class YOLODefectDetector:
             logger.info(f"Loading custom model from {model_path}")
             self.model = YOLO(model_path)
         else:
-            logger.info("Loading default YOLOv8 model (will need training for defects)")
-            self.model = YOLO("yolov8n.pt")  # Nano model for speed
+            # Load default pretrained model for detection
+            # NOTE: This needs to be trained on construction defects
+            logger.info("Loading default YOLO11 model (will need training for defects)")
+            self.model = YOLO("yolo11n.pt")  # Nano model for speed
         
         # Defect class names (customize based on your trained model)
         self.defect_classes = [
