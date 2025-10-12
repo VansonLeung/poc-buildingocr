@@ -206,7 +206,7 @@ def run_complete_defect_analysis(image, use_llm):
         result = analyzer.analyze_complete(
             str(temp_path),
             use_crack_detection=True,
-            use_yolo=False  # YOLO requires trained model
+            use_yolo=True  # YOLO11n enabled (pretrained on COCO, or custom model if trained)
         )
         
         # Get visualization if available
@@ -239,6 +239,24 @@ def run_complete_defect_analysis(image, use_llm):
 - Overall severity: {cd.get('overall_severity', 'unknown')}
 
 """
+        
+        # Add YOLO detection results
+        if 'detections' in result and 'yolo' in result['detections']:
+            yolo = result['detections']['yolo']
+            detections = yolo.get('detections', [])
+            report += f"""**🎯 YOLO11 Object Detection:**
+- Objects detected: {len(detections)}
+
+"""
+            if detections:
+                report += "**Detected Objects:**\n"
+                for i, det in enumerate(detections[:10], 1):  # Show first 10
+                    conf = det.get('confidence', 0) * 100
+                    report += f"{i}. {det.get('class', 'unknown')} (confidence: {conf:.1f}%)\n"
+                
+                if len(detections) > 10:
+                    report += f"\n*...and {len(detections) - 10} more objects*\n"
+                report += "\n"
         
         # Add LLM analysis
         if use_llm and 'llm_analysis' in result and result['llm_analysis']:

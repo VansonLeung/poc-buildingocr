@@ -1,0 +1,52 @@
+# YOLO11 Building Defect Dataset Configuration
+# This file defines the dataset structure and classes for training
+
+# Dataset path (relative to this file or absolute)
+path: ./dataset  # Root directory of dataset
+
+# Train/Val/Test splits
+train: images/train  # Training images
+val: images/val      # Validation images
+test: images/test    # Test images (optional)
+
+# Number of classes
+nc: 5
+
+# Class names
+names:
+  0: crack
+  1: spalling
+  2: corrosion
+  3: water_damage
+  4: deformation
+
+# Optional: Class descriptions
+class_descriptions:
+  crack: "Cracks in walls, floors, ceilings, or structural elements"
+  spalling: "Concrete deterioration with exposed aggregate or rebar"
+  corrosion: "Rust or oxidation on metal components, reinforcement bars"
+  water_damage: "Water stains, moisture damage, efflorescence"
+  deformation: "Structural bending, warping, or misalignment"
+
+# Training hyperparameters (optional - override in train.py)
+# epochs: 100
+# batch: 16
+# imgsz: 640
+# lr0: 0.01
+# lrf: 0.01
+
+# Data augmentation (optional)
+# hsv_h: 0.015  # Hue augmentation
+# hsv_s: 0.7    # Saturation augmentation
+# hsv_v: 0.4    # Value augmentation
+# degrees: 0.0  # Rotation
+# translate: 0.1 # Translation
+# scale: 0.5    # Scaling
+# fliplr: 0.5   # Horizontal flip probability
+# mosaic: 1.0   # Mosaic augmentation
+
+# Notes:
+# - Ensure images and labels are organized in the correct folder structure
+# - Label files should have same name as image files but with .txt extension
+# - Each line in label file: <class_id> <x_center> <y_center> <width> <height>
+# - All coordinates normalized to 0-1
