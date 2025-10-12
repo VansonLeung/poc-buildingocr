@@ -1,0 +1,47 @@
+.
+├── IMPLEMENTATION_SUMMARY.md
+├── README.md
+├── TODO.md
+├── data
+│   ├── outputs
+│   ├── processed
+│   ├── raw
+│   └── uploads
+├── docs
+│   ├── DEFECT_DETECTION.md
+│   ├── DWG_IMPLEMENTATION.md
+│   ├── LLM_INTEGRATION.md
+│   ├── OCR_IMPLEMENTATION.md
+│   └── SETUP_GUIDE.md
+├── examples.py
+├── logs
+├── models
+│   └── yolo
+├── project_structure.txt
+├── quickstart.sh
+├── requirements.txt
+└── src
+    ├── __init__.py
+    ├── config.py
+    ├── defect_detection
+    │   ├── __init__.py
+    │   ├── crack_detector.py
+    │   └── yolo_detector.py
+    ├── dwg
+    │   ├── __init__.py
+    │   ├── dwg_analyzer.py
+    │   └── dwg_parser.py
+    ├── llm
+    │   ├── __init__.py
+    │   ├── defect_analyzer.py
+    │   └── openai_analyzer.py
+    ├── ocr
+    │   ├── __init__.py
+    │   ├── ocr_pipeline.py
+    │   └── paddle_ocr.py
+    └── utils
+        ├── __init__.py
+        ├── image_utils.py
+        └── logger.py
+
+16 directories, 29 files

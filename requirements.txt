@@ -1,0 +1,81 @@
+# Core Dependencies
+numpy>=1.24.0
+pandas>=2.0.0
+pillow>=10.0.0
+python-dotenv>=1.0.0
+
+# OCR
+paddleocr>=2.7.0
+paddlepaddle>=2.5.0  # CPU version, use paddlepaddle-gpu for GPU
+easyocr>=1.7.0  # Backup OCR
+pytesseract>=0.3.10  # Fallback option
+
+# DWG/CAD Processing
+ezdxf>=1.1.0
+pyparsing>=3.0.0
+
+# Computer Vision & Defect Detection
+opencv-python>=4.8.0
+opencv-contrib-python>=4.8.0
+ultralytics>=8.0.0  # YOLOv8
+torch>=2.0.0
+torchvision>=0.15.0
+segment-anything>=1.0  # Meta's SAM
+albumentations>=1.3.0  # Image augmentation
+
+# Machine Learning
+scikit-learn>=1.3.0
+scipy>=1.11.0
+joblib>=1.3.0
+
+# Deep Learning Utilities
+timm>=0.9.0  # PyTorch Image Models
+transformers>=4.30.0  # Hugging Face
+
+# LLM Integration
+openai>=1.0.0
+anthropic>=0.5.0
+langchain>=0.1.0
+langchain-openai>=0.0.2
+requests>=2.31.0  # For LM Studio HTTP API
+
+# Structural Analysis
+# pynite>=0.0.70  # Uncomment if structural analysis is needed
+
+# API Framework
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+python-multipart>=0.0.6
+
+# Visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0
+plotly>=5.17.0
+gradio>=4.0.0  # Quick UI for demos
+
+# Image Processing
+scikit-image>=0.21.0
+imageio>=2.31.0
+
+# Utilities
+tqdm>=4.66.0
+loguru>=0.7.0
+pyyaml>=6.0
+requests>=2.31.0
+aiohttp>=3.9.0
+
+# Development Tools
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+black>=23.0.0
+flake8>=6.1.0
+mypy>=1.5.0
+
+# Database (optional)
+# sqlalchemy>=2.0.0
+# psycopg2-binary>=2.9.0
+
+# Monitoring (optional)
+# prometheus-client>=0.18.0
